@@ -22,10 +22,10 @@ interface DealFormProps {
 export function DealForm({ onClose, isAdmin }: DealFormProps) {
   const addDeal = useAddDeal();
   const { user } = useAuth();
-  const { data: allUsers, isLoading: usersLoading } = useAllUsersWithRoles();
-  
+  const { data: rolesData, isLoading: usersLoading } = useAllUsersWithRoles();
+
   // Filter to only show marketers for assignment
-  const marketers = allUsers?.filter(u => u.role === 'marketer') ?? [];
+  const marketers = rolesData?.users?.filter(u => u.role === 'marketer') ?? [];
   
   const [formData, setFormData] = useState({
     name: '',

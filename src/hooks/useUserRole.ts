@@ -68,16 +68,58 @@ export function usePromoteToFirstAdmin() {
   });
 }
 
+export interface AvailableUser {
+  user_id: string;
+  email: string;
+}
+
 export function useAllUsersWithRoles() {
   const { user } = useAuth();
 
   return useQuery({
     queryKey: ["all-users-roles"],
     queryFn: async () => {
-      const data = await api.get<{ users: UserWithProfile[] }>("/api/user-roles");
-      return data.users;
+      const data = await api.get<{
+        users: UserWithProfile[];
+        available: AvailableUser[];
+      }>("/api/user-roles");
+      return data;
     },
     enabled: !!user,
+  });
+}
+
+export function useAddUserToProject() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      role,
+    }: {
+      userId: string;
+      role: AppRole;
+    }) => {
+      await api.post("/api/user-roles", { user_id: userId, role });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["all-users-roles"] });
+      queryClient.invalidateQueries({ queryKey: ["marketers"] });
+    },
+  });
+}
+
+export function useRemoveUserFromProject() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      await api.delete(`/api/user-roles/${userId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["all-users-roles"] });
+      queryClient.invalidateQueries({ queryKey: ["marketers"] });
+    },
   });
 }
 

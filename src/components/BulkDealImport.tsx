@@ -32,10 +32,10 @@ interface ParsedDeal {
 export function BulkDealImport({ onClose, isAdmin }: BulkDealImportProps) {
   const addDeal = useAddDeal();
   const { user } = useAuth();
-  const { data: allUsers, isLoading: usersLoading } = useAllUsersWithRoles();
+  const { data: rolesData, isLoading: usersLoading } = useAllUsersWithRoles();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  const marketers = allUsers?.filter(u => u.role === 'marketer') ?? [];
+
+  const marketers = rolesData?.users?.filter(u => u.role === 'marketer') ?? [];
   
   const [parsedDeals, setParsedDeals] = useState<ParsedDeal[]>([]);
   const [assignedUserId, setAssignedUserId] = useState('');

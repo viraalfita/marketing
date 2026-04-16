@@ -26,30 +26,21 @@ export async function POST(req: Request) {
       return fail(error?.message ?? "Invalid credentials", 401);
     }
 
-    let role: AppRole = "marketer";
-    try {
-      const pub = createPublicClient(data.session.access_token);
-      // Ensure the user has a project_members row for this project.
-      // First user in wins; later logins keep whatever role was assigned.
-      await pub.from("project_members").upsert(
-        {
-          user_id: data.user.id,
-          project: PROJECT_NAME,
-          role: "marketer",
-        },
-        { onConflict: "user_id,project", ignoreDuplicates: true },
-      );
+    // Check if user is a member of this project.
+    // Only users explicitly added by an admin can access mrktelx.
+    const pub = createPublicClient(data.session.access_token);
+    const { data: membership } = await pub
+      .from("project_members")
+      .select("role")
+      .eq("user_id", data.user.id)
+      .eq("project", PROJECT_NAME)
+      .maybeSingle();
 
-      const { data: existing } = await pub
-        .from("project_members")
-        .select("role")
-        .eq("user_id", data.user.id)
-        .eq("project", PROJECT_NAME)
-        .maybeSingle();
-      if (existing?.role) role = existing.role as AppRole;
-    } catch {
-      // Role lookup/upsert failure falls back to marketer.
+    if (!membership) {
+      return fail("You are not a member of this project. Ask an admin to add you.", 403);
     }
+
+    const role = (membership.role ?? "marketer") as AppRole;
 
     const store = await cookies();
     const cookieOpts = {

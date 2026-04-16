@@ -39,3 +39,30 @@ export async function PATCH(
     return handleError(error);
   }
 }
+
+export async function DELETE(
+  _req: Request,
+  ctx: { params: Promise<{ userId: string }> },
+) {
+  try {
+    const session = await requireAdmin();
+    const { userId } = await ctx.params;
+
+    if (userId === session.userId) {
+      return fail("You cannot remove yourself from the project.", 400);
+    }
+
+    const pub = publicDbFor(session);
+    const { error } = await pub
+      .from("project_members")
+      .delete()
+      .eq("user_id", userId)
+      .eq("project", PROJECT_NAME);
+
+    if (error) return fail(error.message, 400);
+
+    return ok({ removed: true });
+  } catch (error) {
+    return handleError(error);
+  }
+}

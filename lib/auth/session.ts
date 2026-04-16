@@ -51,7 +51,6 @@ export async function getCurrentSession(): Promise<Session | null> {
     return null;
   }
 
-  let role: AppRole = "marketer";
   try {
     const pub = createPublicClient(accessToken);
     const { data } = await pub
@@ -60,19 +59,25 @@ export async function getCurrentSession(): Promise<Session | null> {
       .eq("user_id", payload.sub)
       .eq("project", PROJECT_NAME)
       .maybeSingle();
-    if (data?.role) {
-      role = data.role as AppRole;
-    }
-  } catch {
-    // Fall back to marketer when project_members lookup fails.
-  }
 
-  return {
-    userId: payload.sub,
-    email: payload.email ?? "",
-    role,
-    accessToken,
-  };
+    // User not in project_members → session invalid (removed or never added).
+    if (!data) return null;
+
+    return {
+      userId: payload.sub,
+      email: payload.email ?? "",
+      role: (data.role ?? "marketer") as AppRole,
+      accessToken,
+    };
+  } catch {
+    // Transient DB error — allow session with default role so app doesn't break.
+    return {
+      userId: payload.sub,
+      email: payload.email ?? "",
+      role: "marketer" as AppRole,
+      accessToken,
+    };
+  }
 }
 
 /** Build a schema-scoped client authenticated as the given session. */
